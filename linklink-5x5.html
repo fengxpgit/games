@@ -1,0 +1,491 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✨ 连连看 5x5 - 炫酷版 ✨</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh;
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+            font-family: 'Arial', sans-serif; color: #fff; padding: 15px; overflow-x: hidden;
+            animation: bgShift 10s ease infinite alternate;
+        }
+        @keyframes bgShift {
+            0% { background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); }
+            50% { background: linear-gradient(135deg, #11998e 0%, #38ef7d 50%, #00d2d3 100%); }
+            100% { background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%); }
+        }
+        h1 {
+            font-size: 2.5em; margin: 10px 0; text-shadow: 0 0 20px rgba(255,255,255,0.5);
+            animation: titleGlow 2s ease-in-out infinite alternate;
+        }
+        @keyframes titleGlow {
+            from { text-shadow: 0 0 20px rgba(255,255,255,0.5); }
+            to { text-shadow: 0 0 40px rgba(255,255,255,0.8), 0 0 60px rgba(255,255,255,0.4); }
+        }
+        #controls {
+            display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; justify-content: center;
+        }
+        #controls button, #controls select {
+            padding: 8px 14px; font-size: 0.85em; border: none; border-radius: 20px;
+            cursor: pointer; background: rgba(255,255,255,0.95); color: #333; font-weight: bold;
+            transition: all 0.3s; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        #controls button:hover, #controls select:hover {
+            transform: translateY(-3px) scale(1.05); box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+        #info {
+            display: flex; gap: 15px; margin: 10px 0; font-size: 1em; flex-wrap: wrap; justify-content: center;
+        }
+        #info span {
+            background: rgba(255,255,255,0.2); padding: 6px 14px; border-radius: 20px;
+            backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.3);
+        }
+        #gameCanvas {
+            background: rgba(255,255,255,0.1); border-radius: 16px; cursor: pointer;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3), inset 0 0 20px rgba(255,255,255,0.1);
+            backdrop-filter: blur(5px); border: 2px solid rgba(255,255,255,0.2);
+            transition: box-shadow 0.3s;
+        }
+        #gameCanvas:hover { box-shadow: 0 12px 40px rgba(0,0,0,0.4), inset 0 0 30px rgba(255,255,255,0.15); }
+        #helpBtn { position: fixed; top: 15px; right: 15px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.9); color: #764ba2; border: none; font-size: 1.2em; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 50; }
+        #helpBtn:hover { transform: scale(1.1); }
+        #helpModal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 200; overflow-y: auto;
+        }
+        #helpContent {
+            background: linear-gradient(135deg, #667eea, #764ba2); margin: 30px auto; padding: 30px; border-radius: 20px;
+            max-width: 600px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); position: relative;
+        }
+        #helpContent h2 { text-align: center; margin-bottom: 20px; font-size: 1.8em; }
+        #helpContent h3 { margin: 15px 0 8px; color: #ffe066; }
+        #helpContent p, #helpContent li { line-height: 1.6; margin: 6px 0; }
+        #helpContent ul { padding-left: 20px; }
+        #closeHelp { position: absolute; top: 15px; right: 20px; background: none; border: none; color: #fff; font-size: 1.5em; cursor: pointer; }
+        .skin-btn {
+            width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; cursor: pointer; margin: 0 3px; transition: transform 0.2s;
+        }
+        .skin-btn:hover { transform: scale(1.2); }
+        #leaderboard, #winModal {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9); padding: 30px; border-radius: 20px; z-index: 100; min-width: 320px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+        #leaderboard h2, #winModal h2 { text-align: center; margin-bottom: 15px; }
+        #leaderboard table { width: 100%; border-collapse: collapse; }
+        #leaderboard th, #leaderboard td { padding: 8px 12px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.2); }
+        #leaderboard th { color: #ffe066; }
+        #closeLB, #closeWin { margin-top: 15px; width: 100%; padding: 10px; border: none; border-radius: 20px; background: #fff; color: #764ba2; font-weight: bold; cursor: pointer; }
+        #winModal p { text-align: center; font-size: 1.2em; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <button id="helpBtn" onclick="showHelp()">❓</button>
+    <h1>✨ 连连看 5×5 ✨</h1>
+    <div id="controls">
+        <select id="difficulty" onchange="changeDifficulty()">
+            <option value="easy">🌟 简单</option>
+            <option value="normal" selected>⭐ 普通</option>
+            <option value="hard">🔥 困难</option>
+        </select>
+        <button onclick="togglePause()" id="pauseBtn">⏸️ 暂停</button>
+        <button onclick="useHint()">💡 提示(<span id="hintCount">3</span>)</button>
+        <button onclick="reshuffle()">🔀 重排</button>
+        <button onclick="restartGame()">🔄 重开</button>
+        <button onclick="showLeaderboard()">🏆 排行</button>
+        <span style="display:flex; align-items:center; gap:4px;">🎨
+            <button class="skin-btn" style="background:linear-gradient(135deg,#667eea,#764ba2)" onclick="setSkin(0)" title="默认紫"></button>
+            <button class="skin-btn" style="background:linear-gradient(135deg,#11998e,#38ef7d)" onclick="setSkin(1)" title="清新绿"></button>
+            <button class="skin-btn" style="background:linear-gradient(135deg,#232526,#414345)" onclick="setSkin(2)" title="暗黑金"></button>
+            <button class="skin-btn" style="background:linear-gradient(135deg,#2193b0,#6dd5ed)" onclick="setSkin(3)" title="海洋蓝"></button>
+            <button class="skin-btn" style="background:linear-gradient(135deg,#ee9ca7,#ffdde1)" onclick="setSkin(4)" title="少女粉"></button>
+            <button class="skin-btn" style="background:linear-gradient(135deg,#0f0c29,#302b63)" onclick="setSkin(5)" title="赛博霓虹"></button>
+        </span>
+    </div>
+    <div id="info">
+        <span>⏱️ <b id="timer">0</b>s</span>
+        <span>🏆 <b id="score">0</b></span>
+        <span>📊 <b id="diffLabel">普通</b></span>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 帮助说明 -->
+    <div id="helpModal">
+        <div id="helpContent">
+            <button id="closeHelp" onclick="document.getElementById('helpModal').style.display='none'">✖</button>
+            <h2>📖 游戏帮助</h2>
+            <h3>🎯 游戏目标</h3>
+            <p>在 5×5 的棋盘上，找出所有相同的 emoji 图标，用不超过两次转折的连线将它们消除！</p>
+            <h3>🕹️ 操作方法</h3>
+            <ul>
+                <li>点击一个图标选中它（会高亮）</li>
+                <li>再点击另一个相同图标</li>
+                <li>如果它们之间可以用直线/一次转折/两次转折连接，就会消除</li>
+                <li>消除所有图标即通关！</li>
+            </ul>
+            <h3>⚡ 功能说明</h3>
+            <ul>
+                <li><b>暂停</b>：暂停/继续游戏计时</li>
+                <li><b>提示</b>：高亮一对可消除的图标（共3次）</li>
+                <li><b>重排</b>：打乱剩余图标位置</li>
+                <li><b>难度</b>：简单/普通/困难（图标种类不同）</li>
+                <li><b>皮肤</b>：6种炫酷主题切换</li>
+                <li><b>排行榜</b>：本地记录前10名成绩</li>
+            </ul>
+            <h3>🏆 计分规则</h3>
+            <p>每消除一对得 10 分，通关后根据用时排名！</p>
+            <h3>💡 小贴士</h3>
+            <p>连线时不能穿过其他图标哦～ 如果找不到可以用的提示或重排！</p>
+        </div>
+    </div>
+
+    <!-- 排行榜 -->
+    <div id="leaderboard">
+        <h2>🏆 排行榜</h2>
+        <table>
+            <thead><tr><th>排名</th><th>分数</th><th>时间</th><th>难度</th></tr></thead>
+            <tbody id="lbBody"></tbody>
+        </table>
+        <button id="closeLB" onclick="document.getElementById('leaderboard').style.display='none'">关闭</button>
+    </div>
+
+    <!-- 通关弹窗 -->
+    <div id="winModal">
+        <h2>🎉 恭喜通关！</h2>
+        <p>分数: <b id="winScore">0</b></p>
+        <p>时间: <b id="winTime">0</b> 秒</p>
+        <p>难度: <b id="winDiff">普通</b></p>
+        <button id="closeWin" onclick="document.getElementById('winModal').style.display='none'; restartGame();">再来一局</button>
+    </div>
+
+    <script>
+    // ===== 配置 =====
+    const ROWS = 5, COLS = 5, CELL = 80;
+    const EMOJIS = ['🍎','🍊','🍋','🍇','🍉','🍓','🍒','🍑','🥝','🥥','🌽','🥕','🧁','🍩','🎂','🍰'];
+    const DIFFICULTY = {
+        easy:   { label: '简单', types: 6, pairsPerType: 2, totalPairs: 25 }, // 5x5 全满
+        normal: { label: '普通', types: 8, pairsPerType: 2, totalPairs: 25 },
+        hard:   { label: '困难', types: 5, pairsPerType: 5, totalPairs: 25 }
+    };
+
+    // ===== 皮肤 =====
+    const SKINS = [
+        { bg: ['#667eea','#764ba2','#f093fb'], cell: 'rgba(255,255,255,0.9)', sel: '#ffe066', line: '#ff4757', hint: '#2ed573', text: '#333' },
+        { bg: ['#11998e','#38ef7d','#00d2d3'], cell: 'rgba(255,255,255,0.95)', sel: '#ffd32a', line: '#ff3838', hint: '#00d2d3', text: '#333' },
+        { bg: ['#232526','#414345','#555'], cell: 'rgba(255,255,255,0.08)', sel: '#ffc312', line: '#ff4757', hint: '#2ed573', text: '#fff' },
+        { bg: ['#2193b0','#6dd5ed','#b2fefa'], cell: 'rgba(255,255,255,0.95)', sel: '#ffaf40', line: '#ff4757', hint: '#2ed573', text: '#333' },
+        { bg: ['#ee9ca7','#ffdde1','#ffc3a0'], cell: 'rgba(255,255,255,0.95)', sel: '#ff6b81', line: '#ff4757', hint: '#2ed573', text: '#333' },
+        { bg: ['#0f0c29','#302b63','#24243e'], cell: 'rgba(0,255,255,0.1)', sel: '#ff0055', line: '#00ff88', hint: '#ffaa00', text: '#00ff88' }
+    ];
+    let currentSkin = 0;
+
+    // ===== 状态 =====
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = COLS * CELL;
+    canvas.height = ROWS * CELL;
+    let grid = [], selected = null, score = 0, time = 0, hints = 3, timerID = null, gameOver = false, paused = false;
+    let difficulty = 'normal';
+
+    // ===== 音效 =====
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    function initAudio() { if (!audioCtx) audioCtx = new AudioCtx(); }
+    function playSound(type) {
+        try {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            if (type === 'select') { osc.frequency.value = 600; gain.gain.value = 0.1; osc.start(); osc.stop(audioCtx.currentTime + 0.1); }
+            if (type === 'remove') { osc.frequency.value = 800; gain.gain.value = 0.15; osc.start(); osc.stop(audioCtx.currentTime + 0.2); }
+            if (type === 'win') {
+                osc.frequency.value = 523.25; osc.start();
+                setTimeout(() => osc.frequency.value = 659.25, 100);
+                setTimeout(() => osc.frequency.value = 783.99, 200);
+                setTimeout(() => osc.stop(), 400);
+                gain.gain.value = 0.2;
+            }
+        } catch(e) {}
+    }
+
+    // ===== 难度 =====
+    function changeDifficulty() {
+        difficulty = document.getElementById('difficulty').value;
+        document.getElementById('diffLabel').textContent = DIFFICULTY[difficulty].label;
+        restartGame();
+    }
+
+    // ===== 棋盘初始化 =====
+    function initGrid() {
+        const cfg = DIFFICULTY[difficulty];
+        let pool = [];
+        const chosen = EMOJIS.slice(0, cfg.types);
+        for (let i = 0; i < cfg.pairsPerType; i++) chosen.forEach(e => pool.push(e, e));
+        // 5x5 需要 25 对？不对，应该是 12 对 + 1 个单独？ 5x5=25，需要12.5对，所以有一个图标是单独的（不可能）
+        // 修正：5x5=25格，需要12对（24格）+1个空白，或者13对（26格）但棋盘只有25格
+        // 简单处理：用12种图标，每种2对（24格），剩1格空白
+        while (pool.length < ROWS * COLS) pool.push(null);
+        // 洗牌
+        for (let i = pool.length - 1; i > 0; i--) {
+            let j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        grid = [];
+        for (let r = 0; r < ROWS; r++) {
+            grid[r] = [];
+            for (let c = 0; c < COLS; c++) grid[r][c] = pool[r * COLS + c];
+        }
+    }
+
+    // ===== 绘制 =====
+    function draw() {
+        const skin = SKINS[currentSkin];
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // 背景网格
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                if (grid[r][c] === null) continue;
+                const x = c * CELL, y = r * CELL;
+                const isSel = selected && selected.r === r && selected.c === c;
+                // 格子背景
+                ctx.fillStyle = isSel ? skin.sel : skin.cell;
+                ctx.strokeStyle = skin === SKINS[2] ? 'rgba(255,255,255,0.3)' : '#764ba2';
+                ctx.lineWidth = isSel ? 3 : 2;
+                ctx.beginPath();
+                ctx.roundRect(x + 6, y + 6, CELL - 12, CELL - 12, 12);
+                ctx.fill(); ctx.stroke();
+                // 图标
+                ctx.font = '42px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillStyle = skin.text || '#333';
+                ctx.fillText(grid[r][c], x + CELL / 2, y + CELL / 2 + 2);
+                // 选中动画
+                if (isSel) {
+                    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+                    ctx.beginPath(); ctx.roundRect(x + 8, y + 8, CELL - 16, CELL - 16, 10); ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            }
+        }
+    }
+
+    // ===== 消除判断 =====
+    function canConnect(r1, c1, r2, c2) {
+        if (r1 === r2 && c1 === c2) return false;
+        if (grid[r1][c1] !== grid[r2][c2]) return false;
+        return lineCheck(r1, c1, r2, c2) || oneTurn(r1, c1, r2, c2) || twoTurn(r1, c1, r2, c2);
+    }
+    function lineCheck(r1, c1, r2, c2) {
+        if (r1 === r2) {
+            let step = c1 < c2 ? 1 : -1;
+            for (let c = c1 + step; c !== c2; c += step) if (grid[r1][c] !== null) return false;
+            return true;
+        }
+        if (c1 === c2) {
+            let step = r1 < r2 ? 1 : -1;
+            for (let r = r1 + step; r !== r2; r += step) if (grid[r][c1] !== null) return false;
+            return true;
+        }
+        return false;
+    }
+    function oneTurn(r1, c1, r2, c2) {
+        if (grid[r1][c2] === null && lineCheck(r1, c1, r1, c2) && lineCheck(r1, c2, r2, c2)) return true;
+        if (grid[r2][c1] === null && lineCheck(r1, c1, r2, c1) && lineCheck(r2, c1, r2, c2)) return true;
+        return false;
+    }
+    function twoTurn(r1, c1, r2, c2) {
+        for (let r = 0; r < ROWS; r++) {
+            if (grid[r][c1] === null && grid[r][c2] === null) {
+                if (lineCheck(r1, c1, r, c1) && lineCheck(r, c1, r, c2) && lineCheck(r, c2, r2, c2)) return true;
+            }
+        }
+        for (let c = 0; c < COLS; c++) {
+            if (grid[r1][c] === null && grid[r2][c] === null) {
+                if (lineCheck(r1, c1, r1, c) && lineCheck(r1, c, r2, c) && lineCheck(r2, c, r2, c2)) return true;
+            }
+        }
+        return false;
+    }
+
+    // ===== 消除动画 =====
+    function removePair(r1, c1, r2, c2) {
+        playSound('remove');
+        const skin = SKINS[currentSkin];
+        // 连线动画
+        ctx.strokeStyle = skin.line; ctx.lineWidth = 4; ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(c1 * CELL + CELL/2, r1 * CELL + CELL/2);
+        ctx.lineTo(c2 * CELL + CELL/2, r2 * CELL + CELL/2);
+        ctx.stroke(); ctx.setLineDash([]);
+        // 粒子特效
+        createParticles(c1*CELL+CELL/2, r1*CELL+CELL/2, skin.hint);
+        createParticles(c2*CELL+CELL/2, r2*CELL+CELL/2, skin.hint);
+        // 缩小消失
+        let scale = 1;
+        const shrink = setInterval(() => {
+            scale -= 0.12;
+            if (scale <= 0) {
+                clearInterval(shrink);
+                grid[r1][c1] = null; grid[r2][c2] = null;
+                score += 10;
+                document.getElementById('score').textContent = score;
+                selected = null; draw();
+                if (grid.flat().every(v => v === null || v === undefined)) {
+                    gameOver = true; clearInterval(timerID); playSound('win');
+                    setTimeout(() => {
+                        saveScore();
+                        document.getElementById('winScore').textContent = score;
+                        document.getElementById('winTime').textContent = time;
+                        document.getElementById('winDiff').textContent = DIFFICULTY[difficulty].label;
+                        document.getElementById('winModal').style.display = 'block';
+                    }, 300);
+                }
+                return;
+            }
+            draw();
+            [ [r1,c1], [r2,c2] ].forEach(([r,c]) => {
+                if (grid[r][c] === null) return;
+                const x = c * CELL, y = r * CELL;
+                ctx.save();
+                ctx.translate(x + CELL/2, y + CELL/2);
+                ctx.scale(scale, scale);
+                ctx.fillStyle = skin.sel;
+                ctx.beginPath(); ctx.roundRect(-CELL/2 + 6, -CELL/2 + 6, CELL - 12, CELL - 12, 12); ctx.fill();
+                ctx.font = '42px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillStyle = skin.text || '#333';
+                ctx.fillText(grid[r][c], 0, 2);
+                ctx.restore();
+            });
+        }, 30);
+    }
+
+    // ===== 粒子特效 =====
+    function createParticles(x, y, color) {
+        for (let i = 0; i < 8; i++) {
+            const p = document.createElement('div');
+            p.style.cssText = `position:fixed; left:${x}px; top:${y}px; width:6px; height:6px; background:${color}; border-radius:50%; pointer-events:none; z-index:999;`;
+            document.body.appendChild(p);
+            const angle = Math.random() * Math.PI * 2;
+            const dist = 30 + Math.random() * 40;
+            const dx = Math.cos(angle) * dist, dy = Math.sin(angle) * dist;
+            p.animate([
+                { transform: 'translate(0,0) scale(1)', opacity: 1 },
+                { transform: `translate(${dx}px,${dy}px) scale(0)`, opacity: 0 }
+            ], { duration: 600, easing: 'ease-out' });
+            setTimeout(() => p.remove(), 600);
+        }
+    }
+
+    // ===== 点击 =====
+    canvas.addEventListener('click', e => {
+        if (gameOver || paused) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+        const c = Math.floor(x / CELL), r = Math.floor(y / CELL);
+        if (grid[r][c] === null) return;
+        if (!selected) { selected = { r, c }; playSound('select'); draw(); return; }
+        if (selected.r === r && selected.c === c) { selected = null; draw(); return; }
+        if (canConnect(selected.r, selected.c, r, c)) {
+            removePair(selected.r, selected.c, r, c);
+        } else {
+            selected = { r, c }; playSound('select'); draw();
+        }
+    });
+
+    // ===== 提示 =====
+    function useHint() {
+        if (hints <= 0 || gameOver || paused) return;
+        const skin = SKINS[currentSkin];
+        for (let r1 = 0; r1 < ROWS; r1++)
+            for (let c1 = 0; c1 < COLS; c1++) {
+                if (grid[r1][c1] === null) continue;
+                for (let r2 = 0; r2 < ROWS; r2++)
+                    for (let c2 = 0; c2 < COLS; c2++) {
+                        if (grid[r2][c2] === null) continue;
+                        if (canConnect(r1, c1, r2, c2)) {
+                            hints--;
+                            document.getElementById('hintCount').textContent = hints;
+                            ctx.strokeStyle = skin.hint; ctx.lineWidth = 5;
+                            ctx.beginPath(); ctx.roundRect(c1*CELL+4, r1*CELL+4, CELL-8, CELL-8, 10); ctx.stroke();
+                            ctx.beginPath(); ctx.roundRect(c2*CELL+4, r2*CELL+4, CELL-8, CELL-8, 10); ctx.stroke();
+                            setTimeout(draw, 1200);
+                            return;
+                        }
+                    }
+            }
+    }
+
+    // ===== 重排 =====
+    function reshuffle() {
+        if (gameOver || paused) return;
+        let items = [];
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] !== null) items.push(grid[r][c]);
+        for (let i = items.length - 1; i > 0; i--) { let j = Math.floor(Math.random()*(i+1)); [items[i],items[j]] = [items[j],items[i]]; }
+        let idx = 0;
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] !== null) grid[r][c] = items[idx++];
+        selected = null; draw();
+    }
+
+    // ===== 暂停 =====
+    function togglePause() {
+        paused = !paused;
+        document.getElementById('pauseBtn').textContent = paused ? '▶️ 继续' : '⏸️ 暂停';
+        if (paused) clearInterval(timerID);
+        else timerID = setInterval(() => { time++; document.getElementById('timer').textContent = time; }, 1000);
+    }
+
+    // ===== 排行榜 =====
+    function saveScore() {
+        const lb = JSON.parse(localStorage.getItem('llk5_leaderboard') || '[]');
+        lb.push({ score, time, diff: DIFFICULTY[difficulty].label });
+        lb.sort((a,b) => b.score - a.score || a.time - b.time);
+        if (lb.length > 10) lb.length = 10;
+        localStorage.setItem('llk5_leaderboard', JSON.stringify(lb));
+    }
+    function showLeaderboard() {
+        const lb = JSON.parse(localStorage.getItem('llk5_leaderboard') || '[]');
+        const tbody = document.getElementById('lbBody');
+        tbody.innerHTML = '';
+        if (lb.length === 0) { tbody.innerHTML = '<tr><td colspan="4">暂无记录</td></tr>'; }
+        else lb.forEach((e, i) => {
+            tbody.innerHTML += `<tr><td>${i+1}</td><td>${e.score}</td><td>${e.time}s</td><td>${e.diff}</td></tr>`;
+        });
+        document.getElementById('leaderboard').style.display = 'block';
+    }
+
+    // ===== 皮肤 =====
+    function setSkin(idx) {
+        currentSkin = idx;
+        const skin = SKINS[idx];
+        document.body.style.background = `linear-gradient(135deg, ${skin.bg[0]} 0%, ${skin.bg[1]} 50%, ${skin.bg[2]} 100%)`;
+        if (skin.text) document.body.style.color = skin.text;
+        draw();
+    }
+
+    // ===== 帮助 =====
+    function showHelp() {
+        document.getElementById('helpModal').style.display = 'block';
+    }
+
+    // ===== 重新开始 =====
+    function restartGame() {
+        clearInterval(timerID);
+        score = 0; time = 0; hints = 3; gameOver = false; paused = false; selected = null;
+        document.getElementById('score').textContent = score;
+        document.getElementById('timer').textContent = time;
+        document.getElementById('hintCount').textContent = hints;
+        document.getElementById('pauseBtn').textContent = '⏸️ 暂停';
+        document.getElementById('winModal').style.display = 'none';
+        initGrid(); draw();
+        timerID = setInterval(() => { if (!paused) { time++; document.getElementById('timer').textContent = time; } }, 1000);
+    }
+
+    // ===== 启动 =====
+    restartGame();
+    </script>
+</body>
+</html>
